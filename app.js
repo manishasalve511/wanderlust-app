@@ -1,3 +1,4 @@
+require("dotenv").config();
 const express = require("express");
 const app = express();
 const cors = require("cors");
@@ -18,7 +19,7 @@ const methodOverride = require("method-override");
 app.use(cors());
 app.use(express.json());
 
-const MONGO_URL = "mongodb://127.0.0.1:27017/wanderlust";
+const MONGO_URL = process.env.MONGO_URL;
 
 main()
   .then(() => {
@@ -133,7 +134,7 @@ app.post("/api/signup", async (req, res) => {
     const hashed = await bcrypt.hash(req.body.password, 10);
     const user = new User({ username: req.body.username, email: req.body.email, password: hashed });
     await user.save();
-    const token = jwt.sign({ id: user._id }, "mysecretkey");
+    const token = jwt.sign({ id: user._id }, "process.env.JWT_SECRET");
     res.json({ token, username: user.username });
   } catch (err) {
     res.status(400).json({ error: "Username or email already exists" });
@@ -145,11 +146,11 @@ app.post("/api/login", async (req, res) => {
   if (!user) return res.status(400).json({ error: "User not found" });
   const match = await bcrypt.compare(req.body.password, user.password);
   if (!match) return res.status(400).json({ error: "Wrong password" });
-  const token = jwt.sign({ id: user._id }, "mysecretkey");
+  const token = jwt.sign({ id: user._id }, "process.env.JWT_SECRET");
   res.json({ token, username: user.username });
 });
 
-const path = require("path");
+
 app.use(express.static(path.join(__dirname, "frontend/dist")));
 
 app.listen(process.env.PORT || 8080, () => {
